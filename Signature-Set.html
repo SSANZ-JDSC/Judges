@@ -95,7 +95,9 @@ button:focus-visible, input:focus-visible, .drop:focus-visible { outline: 3px so
 .sig-name b { overflow-wrap: anywhere; }
 .sig-name span { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .sig-name em { font-style: normal; font-size: 13px; color: var(--warn); }
-@media (max-width: 520px) { .sig { grid-template-columns: 96px minmax(0, 1fr); } .sig .quiet { grid-column: 2; justify-self: start; } }
+.acts { display: flex; gap: 6px; }
+.rename { font: inherit; font-weight: 700; color: var(--ink); background: var(--bg); border: 1px solid var(--accent); border-radius: 6px; padding: 3px 6px; width: 100%; min-width: 0; }
+@media (max-width: 520px) { .sig { grid-template-columns: 96px minmax(0, 1fr); } .sig .acts { grid-column: 2; justify-self: start; } }
 .empty { color: var(--muted); font-size: 15px; padding: 10px 2px; margin: 0; }
 
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -146,7 +148,7 @@ button:focus-visible, input:focus-visible, .drop:focus-visible { outline: 3px so
   <section class="panel" id="buildPanel" role="tabpanel" aria-labelledby="tabBuild">
     <label class="drop" id="drop" for="files" tabindex="0">
       <strong>Drop all the signature files here</strong>
-      <span>The PNG files from your master signatures folder. Select them all at once, or add a few at a time.</span>
+      <span>New or replacement signature PNGs. To change your current set, open it first on <b>Open or check a set</b> and choose <b>Edit this set</b>.</span>
       <input type="file" id="files" accept=".png,image/png" multiple hidden>
     </label>
     <div class="drop-alt"><button class="secondary small" id="pickFolder" type="button">Choose the whole folder instead</button></div>
@@ -158,7 +160,7 @@ button:focus-visible, input:focus-visible, .drop:focus-visible { outline: 3px so
         <h2 id="sigCount">Signatures</h2>
         <span class="row"><span class="tag" id="exampleTag">Example signatures</span><button class="quiet" id="clearAll" type="button">Remove all</button></span>
       </div>
-      <p class="note">Each judge's name comes from the file name, so it must match the judges list exactly. To fix a name, rename the file in your master folder and add it again.</p>
+      <p class="note">Each judge's name comes from the file name, so it must match the judges list exactly. To fix a name, choose <b>Rename</b>.</p>
       <div class="sigs" id="sigList"></div>
     </div>
 
@@ -189,15 +191,17 @@ button:focus-visible, input:focus-visible, .drop:focus-visible { outline: 3px so
         <li>Upload <code id="doneName">file.zip</code> to the members area of the website.</li>
         <li>Replace the previous set there with this one, keeping the file name exactly <code>SSANZ-Judge-Signatures.zip</code>, so the download link in the trial tools keeps working. If your browser saved it as <code>SSANZ-Judge-Signatures (1).zip</code>, rename it first.</li>
         <li>If you changed the password, send the new one to organisers separately from the file.</li>
-        <li>Keep your master signatures folder backed up, for example on a USB stick at home.</li>
+        <li>Keep this set as your master copy: save it over the old one in your SSANZ folder, and put a copy on a USB stick at home.</li>
+        <li>Delete the loose PNG files from your Downloads folder, and empty the Recycle Bin.</li>
       </ol>
     </div>
 
     <section class="help">
       <h3>Good to know</h3>
       <ul>
-        <li><b>Always rebuild from the master folder.</b> Add, replace or delete the PNG file in your folder, then drop the whole folder in here. The new set then matches the folder exactly.</li>
-        <li><b>Lost the folder?</b> Open the current set on the <b>Open or check a set</b> tab and choose <b>Edit this set</b>. Its signatures come back into this list.</li>
+        <li><b>The set is your master copy.</b> Don't keep a folder of loose signature PNGs on your computer: the set is encrypted, so it's safe in your cloud backup, and loose PNGs aren't.</li>
+        <li><b>To make a change,</b> open your master set on the <b>Open or check a set</b> tab and choose <b>Edit this set</b>. Add the new PNG, or remove or rename a signature, then build the new set. Afterwards, delete the loose PNG.</li>
+        <li><b>The password is the key to your master copy.</b> If it's lost, the set can't be opened and judges would have to sign again. Keep it in a password manager or written down somewhere safe at home, never in a file next to the set.</li>
         <li><b>What's protected:</b> the signatures can't be seen or copied without the password. The judges' names are still visible as file names in the ZIP, which is how ZIP files work.</li>
         <li><b>The password</b> should be different from the website login. Send it by phone or in a separate email, never with the file. A yearly change, or when an organiser steps down, is a sensible rhythm.</li>
         <li><b>Rebuild at least every 6 months</b>, even if nothing has changed. Inside the set is a list of the judges and the date it was made, and the trial tools won't accept a set more than 6 months old. That stops organisers using an old copy that still holds a withdrawn judge's signature.</li>
@@ -466,7 +470,7 @@ function renderSigs() {
   $("sigCount").textContent = all.length ? `${all.length} signature${all.length === 1 ? "" : "s"}` : "Signatures";
   $("exampleTag").hidden = !example;
   $("clearAll").hidden = example || !all.length;
-  if (!all.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "No signatures yet. Drop the files from your master folder above."; list.appendChild(p); }
+  if (!all.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "No signatures yet. Drop signature files above, or open your current set and choose Edit this set."; list.appendChild(p); }
   for (const s of all) {
     const row = document.createElement("div"); row.className = "sig" + (s.warn.length ? " flag" : "");
     const th = document.createElement("div"); th.className = "thumb";
@@ -479,11 +483,37 @@ function renderSigs() {
     const rm = document.createElement("button"); rm.type = "button"; rm.className = "quiet"; rm.textContent = "Remove";
     rm.setAttribute("aria-label", "Remove " + s.name);
     rm.addEventListener("click", () => { URL.revokeObjectURL(s.url); sigs.delete(keyOf(s.name)); renderSigs(); });
-    if (example) rm.hidden = true;
-    row.append(th, nm, rm); list.appendChild(row);
+    const rn = document.createElement("button"); rn.type = "button"; rn.className = "quiet"; rn.textContent = "Rename";
+    rn.setAttribute("aria-label", "Rename " + s.name);
+    rn.addEventListener("click", () => startRename(s, nm, b));
+    const acts = document.createElement("span"); acts.className = "acts"; acts.append(rn, rm);
+    if (example) acts.hidden = true;
+    row.append(th, nm, acts); list.appendChild(row);
   }
   $("done").hidden = true;
   updateBuild();
+}
+
+/* Renames a signature in place: type the new name, Enter or click away to keep it, Escape to cancel. */
+function startRename(s, nm, b) {
+  const box = document.createElement("input"); box.type = "text"; box.className = "rename"; box.value = s.name;
+  box.setAttribute("aria-label", "New name for " + s.name);
+  const msg = document.createElement("em");
+  b.replaceWith(box); nm.appendChild(msg); box.focus(); box.select();
+  let done = false;
+  const finish = keep => {
+    if (done) return;
+    const name = box.value.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+    if (keep && name && name !== s.name) {
+      const clash = sigs.get(keyOf(name));
+      if (clash && clash !== s) { msg.textContent = `There's already a signature called ${name}.`; box.focus(); return; }
+      sigs.delete(keyOf(s.name)); s.name = name; sigs.set(keyOf(name), s);
+      addStatus(`Renamed to ${name}. Build the set to save the change.`);
+    }
+    done = true; renderSigs();
+  };
+  box.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } });
+  box.addEventListener("blur", () => finish(true));
 }
 
 function clearSigs() { for (const s of sigs.values()) URL.revokeObjectURL(s.url); sigs = new Map(); }
